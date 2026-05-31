@@ -1,0 +1,38 @@
+# Paths
+data:
+  root_dir: "data/UTKFace"
+  output_dir: "outputs"
+
+# Reproducibility
+seed: 42
+
+# Model
+model:
+  img_size: 128
+  img_channels: 3
+  num_age_groups: 7
+  embed_dim: 64
+
+# Training
+training:
+  epochs: 50
+  batch_size: 16
+  lr: 0.0002
+  betas: [0.5, 0.999]
+  val_split: 0.1
+  checkpoint_every: 5
+  sample_every: 5
+  resume_checkpoint: "outputs/checkpoint_epoch_5.pt"
+
+# Loss weights
+loss:
+  lambda_adv: 1.0
+  lambda_id: 10.0
+  lambda_age: 5.0
+  lambda_l1: 1.0
+  lambda_perc: 1.0
+
+# Inference
+inference:
+  checkpoint_path: "outputs/checkpoint_epoch_100.pt"
+  device: "auto"

@@ -1,0 +1,27 @@
+# Large model files - downloaded at runtime
+outputs/*.pt
+pretrained/*.pth
+pretrained/assets/
+
+# Dataset - too large for GitHub
+data/UTKFace/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+
+# Kiro spec internals
+.kiro/
+
+# Hypothesis database
+.hypothesis/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

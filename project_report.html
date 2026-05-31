@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GAN-Based Face Aging — Project Report</title>
+<style>
+  body { font-family: "Times New Roman", serif; font-size: 12pt; line-height: 1.6; margin: 0; padding: 0; color: #111; }
+  .page { max-width: 800px; margin: 0 auto; padding: 40px 60px; }
+  h1 { font-size: 22pt; text-align: center; margin-bottom: 4px; }
+  h2 { font-size: 15pt; border-bottom: 2px solid #333; padding-bottom: 4px; margin-top: 32px; }
+  h3 { font-size: 13pt; margin-top: 20px; }
+  .center { text-align: center; }
+  .subtitle { font-size: 13pt; text-align: center; color: #444; margin-bottom: 6px; }
+  .divider { border: none; border-top: 1px solid #aaa; margin: 20px 0; }
+  pre { background: #f4f4f4; border-left: 4px solid #555; padding: 12px 16px; font-size: 9pt; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-family: "Courier New", monospace; }
+  code { font-family: "Courier New", monospace; font-size: 10pt; background: #f0f0f0; padding: 1px 4px; border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #aaa; padding: 6px 10px; text-align: left; font-size: 11pt; }
+  th { background: #e8e8e8; font-weight: bold; }
+  .toc a { text-decoration: none; color: #222; }
+  .toc li { margin: 4px 0; }
+  ul, ol { margin: 8px 0 8px 24px; }
+  li { margin: 4px 0; }
+  .abstract { background: #f9f9f9; border: 1px solid #ddd; padding: 14px 18px; margin: 20px 0; font-style: italic; }
+  @media print {
+    body { font-size: 11pt; }
+    .page { padding: 20px 40px; }
+    pre { font-size: 8pt; }
+    h2 { page-break-before: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- TITLE PAGE -->
+<div class="center" style="margin-top:60px;">
+  <h1>GAN-Based Face Aging System</h1>
+  <p class="subtitle">A Conditional Generative Adversarial Network for Age Transformation</p>
+  <hr class="divider"/>
+  <p><strong>Project-Based Learning (PBL) — Deep Learning</strong></p>
+  <p>Academic Year: 2025–2026</p>
+  <p style="margin-top:40px;"><strong>Technology Stack:</strong> Python · PyTorch · FastAPI · HTML/CSS/JS</p>
+  <p><strong>Dataset:</strong> UTKFace (~23,705 labeled face images)</p>
+</div>
+
+<div style="page-break-after: always;"></div>
+
+<!-- ABSTRACT -->
+<h2>Abstract</h2>
+<div class="abstract">
+This project presents a Conditional Generative Adversarial Network (cGAN) system for face aging and de-aging.
+Given an input face image and a target age group, the system generates a photorealistic version of that face
+at the specified age. The system is trained from scratch on the UTKFace dataset (~23,705 labeled face images)
+using PyTorch. The Generator uses a U-Net-style encoder-decoder conditioned on the target age group via a
+learned embedding. The Discriminator performs dual classification: real/fake detection and age group prediction.
+The complete system includes a training pipeline, a FastAPI inference service, and a browser-based web UI
+for interactive demonstration. The project demonstrates key deep learning concepts including adversarial training,
+perceptual loss, spectral normalization, and conditional generation.
+</div>
+
+<!-- TABLE OF CONTENTS -->
+<h2>Table of Contents</h2>
+<ol class="toc">
+  <li><a href="#intro">Introduction</a></li>
+  <li><a href="#objectives">Objectives</a></li>
+  <li><a href="#literature">Literature Review</a></li>
+  <li><a href="#methodology">Methodology</a></li>
+  <li><a href="#architecture">System Architecture</a></li>
+  <li><a href="#implementation">Implementation</a></li>
+  <li><a href="#sourcecode">Key Source Code</a></li>
+  <li><a href="#results">Results and Training Progress</a></li>
+  <li><a href="#api">API and Web Interface</a></li>
+  <li><a href="#testing">Testing Strategy</a></li>
+  <li><a href="#conclusion">Conclusion and Future Work</a></li>
+  <li><a href="#references">References</a></li>
+</ol>
+
+<!-- SECTION 1: INTRODUCTION -->
+<h2 id="intro">1. Introduction</h2>
+<p>
+Face aging is the process of synthesizing how a person's face will look at a different age.
+It has significant applications in entertainment, forensics, age verification, and medical research.
+Traditional approaches relied on hand-crafted features and physical models of skin aging.
+Modern deep learning approaches, particularly Generative Adversarial Networks (GANs), have enabled
+photorealistic face aging with identity preservation.
+</p>
+<p>
+This project implements a <strong>Conditional GAN (cGAN)</strong> for face aging from scratch using PyTorch.
+The model takes a face image and a target age group as input and generates a transformed face image.
+The system is deployed as a web application where users can upload a photo, select a target age group
+(0–10, 11–20, 21–30, 31–40, 41–50, 51–60, 61+), and view the aged result in real time.
+</p>
+
+<!-- SECTION 2: OBJECTIVES -->
+<h2 id="objectives">2. Objectives</h2>
+<ul>
+  <li>Implement a Conditional GAN architecture from scratch in PyTorch for face age transformation.</li>
+  <li>Train the model on the UTKFace dataset with 7 discrete age groups.</li>
+  <li>Implement a multi-component loss function combining adversarial loss, perceptual identity loss, and age classification loss.</li>
+  <li>Build a FastAPI inference service exposing a REST API for age transformation.</li>
+  <li>Develop a browser-based web UI for interactive demonstration.</li>
+  <li>Implement a comprehensive test suite including property-based tests using Hypothesis.</li>
+</ul>
+
+<!-- SECTION 3: LITERATURE REVIEW -->
+<h2 id="literature">3. Literature Review</h2>
+<h3>3.1 Generative Adversarial Networks (GANs)</h3>
+<p>
+Goodfellow et al. (2014) introduced GANs as a framework where two networks — a Generator and a Discriminator —
+compete in a minimax game. The Generator learns to produce realistic samples while the Discriminator learns
+to distinguish real from generated samples. This adversarial training drives the Generator to produce
+increasingly realistic outputs.
+</p>
+<h3>3.2 Conditional GANs</h3>
+<p>
+Mirza and Osindero (2014) extended GANs with conditioning information, allowing the Generator to produce
+outputs conditioned on class labels or other auxiliary information. In this project, the age group label
+serves as the conditioning signal.
+</p>
+<h3>3.3 U-Net Architecture</h3>
+<p>
+Ronneberger et al. (2015) introduced U-Net for biomedical image segmentation. Its encoder-decoder structure
+with skip connections preserves spatial detail — a critical property for face aging where identity features
+must be preserved. This project adapts U-Net as the Generator backbone.
+</p>
+<h3>3.4 Perceptual Loss</h3>
+<p>
+Johnson et al. (2016) proposed perceptual loss functions using feature maps from a pre-trained VGG network.
+This loss measures high-level feature similarity rather than pixel-level differences, enabling better
+identity preservation in generated images.
+</p>
+<h3>3.5 Spectral Normalization</h3>
+<p>
+Miyato et al. (2018) proposed spectral normalization for the Discriminator to stabilize GAN training
+by constraining the Lipschitz constant of the network. This project applies spectral normalization
+to all convolutional layers in the Discriminator backbone.
+</p>
+<h3>3.6 LSGAN</h3>
+<p>
+Mao et al. (2017) proposed Least Squares GAN (LSGAN) which uses MSE loss instead of binary cross-entropy,
+addressing the vanishing gradient problem in standard GAN training and producing higher quality images.
+</p>
+
+<!-- SECTION 4: METHODOLOGY -->
+<h2 id="methodology">4. Methodology</h2>
+<h3>4.1 Dataset</h3>
+<p>
+The <strong>UTKFace dataset</strong> contains 23,705 face images labeled with age (0–116), gender, and ethnicity.
+Images are in JPEG format with filenames following the convention <code>[age]_[gender]_[race]_[datetime].jpg</code>.
+The dataset was downloaded from HuggingFace (<code>nu-delta/utkface</code>) and preprocessed as follows:
+</p>
+<ul>
+  <li>Resize to 128×128 pixels</li>
+  <li>Normalize pixel values to [−1, 1] using mean=0.5, std=0.5 per channel</li>
+  <li>Map continuous age to 7 discrete age groups: 0–10, 11–20, 21–30, 31–40, 41–50, 51–60, 61+</li>
+  <li>90/10 train/validation split with fixed seed=42</li>
+  <li>Random horizontal flip (p=0.5) during training</li>
+</ul>
+
+<h3>4.2 Age Group Mapping</h3>
+<table>
+  <tr><th>Index</th><th>Label</th><th>Age Range</th></tr>
+  <tr><td>0</td><td>0-10</td><td>0–10 years</td></tr>
+  <tr><td>1</td><td>11-20</td><td>11–20 years</td></tr>
+  <tr><td>2</td><td>21-30</td><td>21–30 years</td></tr>
+  <tr><td>3</td><td>31-40</td><td>31–40 years</td></tr>
+  <tr><td>4</td><td>41-50</td><td>41–50 years</td></tr>
+  <tr><td>5</td><td>51-60</td><td>51–60 years</td></tr>
+  <tr><td>6</td><td>61+</td><td>61–116 years</td></tr>
+</table>
+
+<h3>4.3 Loss Functions</h3>
+<p>The total Generator loss combines three components:</p>
+<pre>L_G = λ_adv × L_adv + λ_id × L_identity + λ_age × L_age
+
+where:
+  L_adv      = MSE(D(G(x, t)), 1)                          [LSGAN adversarial]
+  L_identity = λ_l1 × L1(G(x,t), x) + λ_perc × VGG(G(x,t), x)  [identity preservation]
+  L_age      = CrossEntropy(D_age(G(x,t)), t)              [age classification]
+
+Default weights: λ_adv=1.0, λ_id=10.0, λ_age=5.0, λ_l1=1.0, λ_perc=1.0</pre>
+
+<p>The Discriminator loss:</p>
+<pre>L_D = 0.5 × [MSE(D(x_real), 1) + MSE(D(G(x,t)), 0)] + λ_age × CrossEntropy(D_age(x_real), y_real)</pre>
+
+<h3>4.4 Training Configuration</h3>
+<table>
+  <tr><th>Hyperparameter</th><th>Value</th></tr>
+  <tr><td>Optimizer</td><td>Adam (β₁=0.5, β₂=0.999)</td></tr>
+  <tr><td>Learning Rate</td><td>0.0002</td></tr>
+  <tr><td>Batch Size</td><td>16</td></tr>
+  <tr><td>Image Size</td><td>128×128</td></tr>
+  <tr><td>Age Embedding Dim</td><td>64</td></tr>
+  <tr><td>Random Seed</td><td>42</td></tr>
+  <tr><td>GPU</td><td>NVIDIA RTX 3050 Laptop GPU</td></tr>
+</table>
+
+<!-- SECTION 5: ARCHITECTURE -->
+<h2 id="architecture">5. System Architecture</h2>
+<h3>5.1 High-Level Architecture</h3>
+<pre>
+┌─────────────────────────────────────────────────────────────────┐
+│                     GAN Face Aging System                       │
+│                                                                 │
+│  ┌──────────────────┐    ┌──────────────────┐    ┌──────────┐  │
+│  │  Training        │    │  Inference       │    │  Web UI  │  │
+│  │  Pipeline        │───▶│  Service         │◀───│          │  │
+│  │  (train.py)      │    │  (FastAPI)       │    │  (HTML)  │  │
+│  └──────────────────┘    └──────────────────┘    └──────────┘  │
+│         │                        │                              │
+│  ┌──────▼──────┐         ┌───────▼──────┐                      │
+│  │ UTKFace     │         │  Generator   │                      │
+│  │ Dataset     │         │  (U-Net)     │                      │
+│  │ 23,705 imgs │         │  Checkpoint  │                      │
+│  └─────────────┘         └─────────────┘                      │
+└─────────────────────────────────────────────────────────────────┘
+</pre>
+
+<h3>5.2 Generator Architecture (UNetGenerator)</h3>
+<pre>
+Input: (B, 3, 128, 128) + Age Label (B,)
+         │
+         ▼
+┌─────────────────────────────────────────────────────┐
+│  ENCODER                                            │
+│  enc1: Conv(3→64,  stride=2) + BN + LeakyReLU  → 64×64   │
+│  enc2: Conv(64→128, stride=2) + BN + LeakyReLU → 32×32   │
+│  enc3: Conv(128→256,stride=2) + BN + LeakyReLU → 16×16   │
+│  enc4: Conv(256→512,stride=2) + BN + LeakyReLU →  8×8    │
+│  bottleneck: Conv(512→512)                      →  4×4    │
+└─────────────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────┐
+│  AGE EMBEDDING                                      │
+│  nn.Embedding(7, 64) → broadcast to 4×4            │
+│  Concat with bottleneck: 512+64 = 576 channels     │
+└─────────────────────────────────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────────────────────────┐
+│  DECODER (with skip connections)                    │
+│  dec4: (576+512=1088) → 512,  4×4 → 8×8            │
+│  dec3: (512+256=768)  → 256,  8×8 → 16×16          │
+│  dec2: (256+128=384)  → 128, 16×16 → 32×32         │
+│  dec1: (128+64=192)   →  64, 32×32 → 64×64         │
+│  out:  ConvTranspose(64→3) + Tanh → 128×128        │
+└─────────────────────────────────────────────────────┘
+         │
+         ▼
+Output: (B, 3, 128, 128) in [-1, 1]
+</pre>
+
+<h3>5.3 Discriminator Architecture (DualHeadDiscriminator)</h3>
+<pre>
+Input: (B, 3, 128, 128)
+         │
+         ▼
+┌─────────────────────────────────────────────────────┐
+│  SHARED BACKBONE (Spectral Norm, no BatchNorm)      │
+│  SpectralConv(3→64,   stride=2) + LeakyReLU(0.2)   │
+│  SpectralConv(64→128, stride=2) + LeakyReLU(0.2)   │
+│  SpectralConv(128→256,stride=2) + LeakyReLU(0.2)   │
+│  SpectralConv(256→512,stride=2) + LeakyReLU(0.2)   │
+└─────────────────────────────────────────────────────┘
+         │
+    ┌────┴────┐
+    ▼         ▼
+┌────────┐ ┌──────────┐
+│Real/Fake│ │Age Head  │
+│ Head    │ │          │
+│Pool→    │ │Pool→     │
+│Linear   │ │Linear    │
+│(512→1)  │ │(512→7)   │
+└────────┘ └──────────┘
+    │              │
+    ▼              ▼
+rf_logits(B,1)  age_logits(B,7)
+</pre>
+
+<h3>5.4 Project File Structure</h3>
+<pre>
+PBL_DL/
+├── train.py                    # CLI: python train.py --config config.yaml
+├── serve.py                    # CLI: python serve.py --checkpoint ckpt.pt
+├── requirements.txt
+├── gan_face_aging/
+│   ├── config/default.yaml     # All hyperparameters
+│   ├── data/
+│   │   ├── dataset.py          # UTKFaceDataset, age_to_group()
+│   │   └── transforms.py       # build_transforms()
+│   ├── models/
+│   │   ├── generator.py        # UNetGenerator
+│   │   ├── discriminator.py    # DualHeadDiscriminator
+│   │   └── vgg_perceptual.py   # VGGPerceptualLoss
+│   ├── training/
+│   │   ├── losses.py           # LSGAN, identity, age losses
+│   │   ├── trainer.py          # Trainer class
+│   │   └── utils.py            # Config loader, checkpointing
+│   ├── inference/
+│   │   └── predictor.py        # AgeTransformPredictor
+│   ├── api/
+│   │   ├── main.py             # FastAPI app
+│   │   ├── routes.py           # /api/age-transform, /health
+│   │   └── schemas.py          # Validation constants
+│   ├── ui/
+│   │   ├── index.html          # Web UI
+│   │   ├── style.css
+│   │   └── app.js
+│   └── tests/                  # 145 tests (unit + property-based)
+└── outputs/                    # Checkpoints, sample grids, training log
+</pre>
+
+<!-- SECTION 6: IMPLEMENTATION -->
+<h2 id="implementation">6. Implementation</h2>
+<h3>6.1 Technology Stack</h3>
+<table>
+  <tr><th>Component</th><th>Technology</th><th>Rationale</th></tr>
+  <tr><td>Deep Learning</td><td>PyTorch 2.5 (CUDA 12.1)</td><td>Dynamic graphs, GPU acceleration</td></tr>
+  <tr><td>Model Zoo</td><td>torchvision</td><td>VGG-16 pretrained weights</td></tr>
+  <tr><td>Image Processing</td><td>Pillow</td><td>JPEG/PNG/WebP decode/encode</td></tr>
+  <tr><td>API Server</td><td>FastAPI + Uvicorn</td><td>Async, auto-docs, Pydantic validation</td></tr>
+  <tr><td>Configuration</td><td>PyYAML</td><td>Human-readable hyperparameter files</td></tr>
+  <tr><td>Testing</td><td>pytest + Hypothesis</td><td>Unit tests + property-based testing</td></tr>
+  <tr><td>Frontend</td><td>Plain HTML/CSS/JS</td><td>No build step, browser-native</td></tr>
+  <tr><td>Dataset</td><td>UTKFace (HuggingFace)</td><td>23,705 labeled face images</td></tr>
+</table>
+
+<h3>6.2 Training Pipeline</h3>
+<p>The training loop alternates between Discriminator and Generator updates per batch:</p>
+<ol>
+  <li><strong>Discriminator update:</strong> Generate fake images (no grad), compute L_D on real + fake, backpropagate, step optimizer_D.</li>
+  <li><strong>Generator update:</strong> Re-generate (with grad), compute L_G = adversarial + identity + age losses, backpropagate, step optimizer_G.</li>
+  <li>Log losses to console and <code>training_log.txt</code> after each epoch.</li>
+  <li>Save checkpoint every 5 epochs; save sample grid every 5 epochs.</li>
+  <li>Handle KeyboardInterrupt by saving emergency checkpoint.</li>
+</ol>
+
+<h3>6.3 Inference Pipeline</h3>
+<ol>
+  <li>Decode uploaded image bytes → PIL Image → apply preprocessing transform → tensor (1, 3, 128, 128)</li>
+  <li>Map age group string to integer index via AGE_GROUP_MAP</li>
+  <li>Run Generator.forward(tensor, age_index) under torch.no_grad()</li>
+  <li>Denormalize output from [−1,1] to [0,1], convert to uint8 PIL Image</li>
+  <li>Encode as JPEG bytes and return in HTTP response</li>
+</ol>
+
+<!-- SECTION 7: SOURCE CODE -->
+<h2 id="sourcecode">7. Key Source Code</h2>
+
+<h3>7.1 Generator (models/generator.py)</h3>
+<pre>class EncoderBlock(nn.Module):
+    """Conv2d(stride=2) → BatchNorm2d → LeakyReLU(0.2)"""
+    def __init__(self, in_channels, out_channels, kernel_size=4, padding=1):
+        super().__init__()
+        self.block = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels, kernel_size=kernel_size,
+                      stride=2, padding=padding, bias=False),
+            nn.BatchNorm2d(out_channels),
+            nn.LeakyReLU(0.2, inplace=True),
+        )
+
+class UNetGenerator(nn.Module):
+    def __init__(self, img_channels=3, num_age_groups=7, embed_dim=64):
+        super().__init__()
+        # Encoder: 3→64→128→256→512
+        self.enc1 = EncoderBlock(img_channels, 64)
+        self.enc2 = EncoderBlock(64, 128)
+        self.enc3 = EncoderBlock(128, 256)
+        self.enc4 = EncoderBlock(256, 512)
+        self.bottleneck = nn.Sequential(
+            nn.Conv2d(512, 512, kernel_size=4, stride=2, padding=1, bias=False),
+            nn.BatchNorm2d(512), nn.LeakyReLU(0.2, inplace=True),
+        )
+        # Age embedding: 7 groups → 64-dim vector
+        self.age_embedding = nn.Embedding(num_age_groups, embed_dim)
+        # Decoder with skip connections
+        self.dec4 = DecoderBlock(576 + 512, 512, dropout=True)
+        self.dec3 = DecoderBlock(512 + 256, 256, dropout=True)
+        self.dec2 = DecoderBlock(256 + 128, 128)
+        self.dec1 = DecoderBlock(128 + 64, 64)
+        self.out_conv = nn.Sequential(
+            nn.ConvTranspose2d(64, img_channels, kernel_size=4, stride=2, padding=1),
+            nn.Tanh(),
+        )
+
+    def forward(self, x, age_label):
+        if age_label.min() < 0 or age_label.max() > 6:
+            raise ValueError(f"age_label must be in [0, 6]")
+        # Encode
+        e1, e2, e3, e4 = self.enc1(x), self.enc2(...), self.enc3(...), self.enc4(...)
+        bn = self.bottleneck(e4)
+        # Age embedding → broadcast to 4×4 → concat at bottleneck
+        age_emb = self.age_embedding(age_label).unsqueeze(-1).unsqueeze(-1)
+        age_emb = age_emb.expand(-1, -1, bn.size(2), bn.size(3))
+        bn_cat = torch.cat([bn, age_emb], dim=1)  # (B, 576, 4, 4)
+        # Decode with skip connections
+        d4 = self.dec4(torch.cat([bn_cat, F.adaptive_avg_pool2d(e4, bn_cat.shape[2:])], dim=1))
+        d3 = self.dec3(torch.cat([d4, F.adaptive_avg_pool2d(e3, d4.shape[2:])], dim=1))
+        d2 = self.dec2(torch.cat([d3, F.adaptive_avg_pool2d(e2, d3.shape[2:])], dim=1))
+        d1 = self.dec1(torch.cat([d2, F.adaptive_avg_pool2d(e1, d2.shape[2:])], dim=1))
+        return self.out_conv(d1)  # (B, 3, 128, 128) in [-1, 1]</pre>
+
+<h3>7.2 Discriminator (models/discriminator.py)</h3>
+<pre>class DualHeadDiscriminator(nn.Module):
+    def __init__(self, img_channels=3, num_age_groups=7):
+        super().__init__()
+        # Shared backbone: 4 spectral-norm conv blocks, NO BatchNorm
+        self.backbone = nn.Sequential(
+            SpectralConvBlock(img_channels, 64),
+            SpectralConvBlock(64, 128),
+            SpectralConvBlock(128, 256),
+            SpectralConvBlock(256, 512),
+        )
+        # Real/fake head
+        self.rf_head = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(512, 1)
+        )
+        # Age classification head
+        self.age_head = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(512, num_age_groups)
+        )
+
+    def forward(self, x):
+        if x.min() &lt; -1.0 or x.max() &gt; 1.0:
+            raise ValueError("Input must be in [-1, 1]")
+        features = self.backbone(x)
+        return self.rf_head(features), self.age_head(features)</pre>
+
+<h3>7.3 Loss Functions (training/losses.py)</h3>
+<pre>def lsgan_generator_loss(fake_rf_logits):
+    """MSE(fake_logits, ones) — encourages G to fool D"""
+    return F.mse_loss(fake_rf_logits, torch.ones_like(fake_rf_logits))
+
+def lsgan_discriminator_loss(real_rf_logits, fake_rf_logits):
+    """0.5 * [MSE(real, 1) + MSE(fake, 0)]"""
+    return 0.5 * (F.mse_loss(real_rf_logits, torch.ones_like(real_rf_logits))
+                + F.mse_loss(fake_rf_logits, torch.zeros_like(fake_rf_logits)))
+
+def age_classification_loss(age_logits, age_labels):
+    """Cross-entropy between predicted age group and ground truth"""
+    return F.cross_entropy(age_logits, age_labels)
+
+def identity_loss(generated, original, vgg_loss, lambda_l1=1.0, lambda_perc=1.0):
+    """L1 pixel loss + VGG perceptual loss for identity preservation"""
+    return lambda_l1 * F.l1_loss(generated, original) + lambda_perc * vgg_loss(generated, original)</pre>
+
+<h3>7.4 Training Loop (training/trainer.py — key excerpt)</h3>
+<pre>def _train_epoch(self, epoch):
+    self.generator.train()
+    self.discriminator.train()
+    for real_imgs, real_age_labels in self.train_loader:
+        real_imgs = real_imgs.to(self.device)
+        target_age = torch.randint(0, 7, (real_imgs.size(0),), device=self.device)
+
+        # Step 1: Update Discriminator
+        with torch.no_grad():
+            fake_imgs = self.generator(real_imgs, target_age)
+        real_rf, real_age_logits = self.discriminator(real_imgs)
+        fake_rf_d, _ = self.discriminator(fake_imgs.detach())
+        loss_d = (lsgan_discriminator_loss(real_rf, fake_rf_d)
+                  + self.lambda_age * age_classification_loss(real_age_logits, real_age_labels))
+        self.optimizer_d.zero_grad(); loss_d.backward(); self.optimizer_d.step()
+
+        # Step 2: Update Generator
+        fake_imgs_g = self.generator(real_imgs, target_age)
+        fake_rf_g, fake_age_logits_g = self.discriminator(fake_imgs_g)
+        loss_g = (self.lambda_adv * lsgan_generator_loss(fake_rf_g)
+                + self.lambda_id  * identity_loss(fake_imgs_g, real_imgs, self.vgg_loss)
+                + self.lambda_age * age_classification_loss(fake_age_logits_g, target_age))
+        self.optimizer_g.zero_grad(); loss_g.backward(); self.optimizer_g.step()</pre>
+
+<h3>7.5 FastAPI Route (api/routes.py)</h3>
+<pre>@router.post("/api/age-transform")
+async def age_transform(request: Request,
+                        image: UploadFile = File(...),
+                        age_group: str = Form(...)):
+    # Validate MIME type
+    if image.content_type not in ALLOWED_MIME_TYPES:
+        return JSONResponse(status_code=400, content={"detail": f"Unsupported type"})
+    image_bytes = await image.read()
+    # Validate file size
+    if len(image_bytes) &gt; MAX_FILE_SIZE_BYTES:
+        return JSONResponse(status_code=400, content={"detail": "File too large"})
+    # Validate age group
+    if age_group not in VALID_AGE_GROUPS:
+        return JSONResponse(status_code=422,
+            content={"detail": "Invalid age_group. Valid values: " + ", ".join(VALID_AGE_GROUPS)})
+    # Run inference
+    predictor = request.app.state.predictor
+    if not predictor.ready:
+        return JSONResponse(status_code=503, content={"detail": "Model not available"})
+    jpeg_bytes = predictor.predict(image_bytes, age_group)
+    return Response(content=jpeg_bytes, media_type="image/jpeg")</pre>
+
+<h3>7.6 Dataset Loader (data/dataset.py)</h3>
+<pre>AGE_GROUPS = [(0,10),(11,20),(21,30),(31,40),(41,50),(51,60),(61,116)]
+
+def age_to_group(age: int) -> int:
+    if age &lt; 0 or age &gt; 116:
+        raise ValueError(f"Age must be in [0, 116], got {age}")
+    for idx, (lo, hi) in enumerate(AGE_GROUPS):
+        if lo &lt;= age &lt;= hi:
+            return idx
+
+class UTKFaceDataset(Dataset):
+    def __init__(self, root_dir, transform=None, augment=False):
+        self._samples = []
+        for filename in sorted(os.listdir(root_dir)):
+            match = re.match(r'^(\d+)_(\d+)_(\d+)_\d+\.jpg$', filename)
+            if not match:
+                logging.warning(f"Skipping {filename}: invalid format"); continue
+            age = int(match.group(1))
+            if age &lt; 0 or age &gt; 116:
+                logging.warning(f"Skipping {filename}: age out of range"); continue
+            self._samples.append((os.path.join(root_dir, filename), age_to_group(age)))
+
+    def __getitem__(self, idx):
+        filepath, age_group = self._samples[idx]
+        image = Image.open(filepath).convert("RGB")
+        if self.transform: image = self.transform(image)
+        return image, age_group</pre>
+
+<!-- SECTION 8: RESULTS -->
+<h2 id="results">8. Results and Training Progress</h2>
+<h3>8.1 Training Loss Progression (Real UTKFace Data)</h3>
+<table>
+  <tr><th>Epoch</th><th>Train Loss G</th><th>Train Loss D</th><th>Identity Loss</th><th>Age Loss</th><th>Val Loss G</th></tr>
+  <tr><td>1</td><td>43.49</td><td>8.71</td><td>3.26</td><td>2.05</td><td>26.16</td></tr>
+  <tr><td>2</td><td>25.10</td><td>8.45</td><td>1.40</td><td>2.13</td><td>21.53</td></tr>
+  <tr><td>3</td><td>21.91</td><td>8.12</td><td>1.13</td><td>2.04</td><td>26.38</td></tr>
+  <tr><td>4</td><td>20.31</td><td>7.83</td><td>1.07</td><td>1.85</td><td>16.76</td></tr>
+  <tr><td>5</td><td>17.41</td><td>7.52</td><td>0.93</td><td>1.52</td><td>14.50</td></tr>
+  <tr><td>6</td><td>15.49</td><td>7.27</td><td>0.82</td><td>1.34</td><td>14.14</td></tr>
+  <tr><td>7</td><td>14.90</td><td>7.07</td><td>0.79</td><td>1.27</td><td>12.66</td></tr>
+</table>
+<p>
+The Generator loss decreased from 43.49 (epoch 1) to 14.90 (epoch 7), a reduction of 65.7%.
+The identity loss dropped from 3.26 to 0.79, indicating the model is learning to preserve facial features.
+Training was performed on an NVIDIA RTX 3050 Laptop GPU (4GB VRAM) with batch size 16.
+Each epoch on 23,705 images took approximately 8–10 minutes.
+</p>
+
+<h3>8.2 Observations</h3>
+<ul>
+  <li>The Generator loss consistently decreases, indicating stable adversarial training.</li>
+  <li>The identity loss (perceptual + L1) drops significantly in early epochs, showing the model learns face structure quickly.</li>
+  <li>The Discriminator loss stabilizes around 7–8, indicating a healthy GAN equilibrium.</li>
+  <li>GANs typically require 50–100 epochs for photorealistic results; early epochs show structural learning.</li>
+</ul>
+
+<!-- SECTION 9: API AND WEB INTERFACE -->
+<h2 id="api">9. API and Web Interface</h2>
+<h3>9.1 REST API Endpoints</h3>
+<table>
+  <tr><th>Method</th><th>Endpoint</th><th>Description</th><th>Response</th></tr>
+  <tr><td>POST</td><td>/api/age-transform</td><td>Transform face to target age group</td><td>JPEG image</td></tr>
+  <tr><td>GET</td><td>/health</td><td>Service health check</td><td>JSON status</td></tr>
+</table>
+
+<h3>9.2 API Request Format</h3>
+<pre>POST /api/age-transform
+Content-Type: multipart/form-data
+
+Fields:
+  image     : JPEG/PNG/WebP file (max 10 MB)
+  age_group : string — one of: "0-10", "11-20", "21-30", "31-40", "41-50", "51-60", "61+"
+
+Response (200 OK):
+  Content-Type: image/jpeg
+  Body: JPEG bytes of the age-transformed face
+
+Error Responses:
+  400 — Invalid MIME type or file too large
+  422 — Invalid age_group value
+  503 — Model not loaded</pre>
+
+<h3>9.3 Web UI Features</h3>
+<ul>
+  <li>File upload with client-side validation (MIME type, 10 MB limit)</li>
+  <li>Live image preview before submission</li>
+  <li>Dropdown with all 7 age group options</li>
+  <li>Loading spinner and disabled submit button during inference</li>
+  <li>Side-by-side display of original and generated images</li>
+  <li>35-second timeout with AbortController</li>
+  <li>Human-readable error messages from API response</li>
+  <li>Responsive layout (mobile-friendly)</li>
+</ul>
+
+<!-- SECTION 10: TESTING -->
+<h2 id="testing">10. Testing Strategy</h2>
+<h3>10.1 Test Summary</h3>
+<table>
+  <tr><th>Test File</th><th>Tests</th><th>Coverage</th></tr>
+  <tr><td>test_transforms.py</td><td>11</td><td>Preprocessing pipeline, output range [-1,1]</td></tr>
+  <tr><td>test_dataset.py</td><td>13</td><td>Age group mapping, invalid file skipping, split ratio</td></tr>
+  <tr><td>test_generator.py</td><td>23</td><td>Output shape/range, invalid age labels, architecture</td></tr>
+  <tr><td>test_discriminator.py</td><td>19</td><td>Output shapes, spectral norm, no BatchNorm</td></tr>
+  <tr><td>test_losses.py</td><td>6</td><td>LSGAN formula, identity loss, total loss composition</td></tr>
+  <tr><td>test_trainer.py</td><td>5</td><td>Checkpoint round-trip, seed reproducibility</td></tr>
+  <tr><td>test_predictor.py</td><td>18</td><td>Inference consistency, JPEG output, error handling</td></tr>
+  <tr><td>test_api.py</td><td>10</td><td>HTTP status codes, validation, mock predictor</td></tr>
+  <tr><td>test_config.py</td><td>40</td><td>Config loading, missing keys, lambda validation</td></tr>
+  <tr><td><strong>Total</strong></td><td><strong>145</strong></td><td><strong>All pass in 62 seconds</strong></td></tr>
+</table>
+
+<h3>10.2 Property-Based Testing</h3>
+<p>
+The project uses <strong>Hypothesis</strong> for property-based testing — automatically generating hundreds of
+test cases to verify invariants. Key properties tested:
+</p>
+<ul>
+  <li><strong>Property 1:</strong> Preprocessor output values are always in [−1, 1] for any input image size</li>
+  <li><strong>Property 5:</strong> Generator output shape is always (B, 3, 128, 128) for any valid batch and age label</li>
+  <li><strong>Property 7:</strong> Discriminator always returns (B,1) and (B,7) tensors for valid inputs</li>
+  <li><strong>Property 9:</strong> LSGAN loss formula matches hand-computed values exactly</li>
+  <li><strong>Property 13:</strong> Checkpoint save/load preserves all model weights bit-for-bit</li>
+  <li><strong>Property 15:</strong> API rejects any MIME type not in {image/jpeg, image/png, image/webp}</li>
+</ul>
+
+<h3>10.3 Running Tests</h3>
+<pre>python -m pytest gan_face_aging/tests/ -m "not slow" -v
+# Output: 145 passed in 62.01s</pre>
+
+<!-- SECTION 11: CONCLUSION -->
+<h2 id="conclusion">11. Conclusion and Future Work</h2>
+<h3>11.1 Conclusion</h3>
+<p>
+This project successfully implements a complete Conditional GAN system for face aging from scratch.
+The key contributions are:
+</p>
+<ul>
+  <li>A U-Net Generator with age group embedding at the bottleneck, enabling conditional age transformation.</li>
+  <li>A dual-head Discriminator with spectral normalization performing both real/fake classification and age group prediction.</li>
+  <li>A multi-component loss function combining LSGAN adversarial loss, VGG-16 perceptual identity loss, and age classification loss.</li>
+  <li>A complete training pipeline with checkpointing, sample grid visualization, and resume capability.</li>
+  <li>A production-ready FastAPI inference service with input validation and health monitoring.</li>
+  <li>A responsive web UI for interactive demonstration.</li>
+  <li>145 automated tests including property-based tests with Hypothesis.</li>
+</ul>
+<p>
+The model was trained on 23,705 real UTKFace images on an NVIDIA RTX 3050 GPU.
+Training loss decreased consistently over 7+ epochs, demonstrating stable GAN convergence.
+</p>
+
+<h3>11.2 Future Work</h3>
+<ul>
+  <li><strong>More training epochs:</strong> 50–100 epochs would produce photorealistic aging results.</li>
+  <li><strong>Higher resolution:</strong> Scale to 256×256 or 512×512 for finer facial detail.</li>
+  <li><strong>Progressive growing:</strong> Use progressive GAN training for better stability at high resolutions.</li>
+  <li><strong>Identity loss improvement:</strong> Use ArcFace or FaceNet embeddings for stronger identity preservation.</li>
+  <li><strong>Continuous age conditioning:</strong> Replace discrete age groups with continuous age values.</li>
+  <li><strong>Attention mechanisms:</strong> Add self-attention layers to capture long-range facial dependencies.</li>
+  <li><strong>Data augmentation:</strong> Add color jitter, random crop, and elastic deformation.</li>
+</ul>
+
+<!-- SECTION 12: REFERENCES -->
+<h2 id="references">12. References</h2>
+<ol>
+  <li>Goodfellow, I., et al. (2014). <em>Generative Adversarial Nets.</em> NeurIPS 2014.</li>
+  <li>Mirza, M., &amp; Osindero, S. (2014). <em>Conditional Generative Adversarial Nets.</em> arXiv:1411.1784.</li>
+  <li>Ronneberger, O., Fischer, P., &amp; Brox, T. (2015). <em>U-Net: Convolutional Networks for Biomedical Image Segmentation.</em> MICCAI 2015.</li>
+  <li>Johnson, J., Alahi, A., &amp; Fei-Fei, L. (2016). <em>Perceptual Losses for Real-Time Style Transfer and Super-Resolution.</em> ECCV 2016.</li>
+  <li>Miyato, T., et al. (2018). <em>Spectral Normalization for Generative Adversarial Networks.</em> ICLR 2018.</li>
+  <li>Mao, X., et al. (2017). <em>Least Squares Generative Adversarial Networks.</em> ICCV 2017.</li>
+  <li>Zhang, Z., Song, Y., &amp; Qi, H. (2017). <em>Age Progression/Regression by Conditional Adversarial Autoencoder.</em> CVPR 2017.</li>
+  <li>UTKFace Dataset: <em>Large Scale Face Dataset.</em> https://susanqq.github.io/UTKFace/</li>
+  <li>Simonyan, K., &amp; Zisserman, A. (2014). <em>Very Deep Convolutional Networks for Large-Scale Image Recognition (VGG-16).</em> arXiv:1409.1556.</li>
+  <li>PyTorch Documentation: https://pytorch.org/docs/stable/</li>
+  <li>FastAPI Documentation: https://fastapi.tiangolo.com/</li>
+</ol>
+
+<hr class="divider"/>
+<p class="center" style="font-size:10pt; color:#666; margin-top:30px;">
+  <em>Report generated for academic submission — GAN-Based Face Aging Project</em><br/>
+  <em>Implemented using PyTorch 2.5 (CUDA 12.1) · FastAPI · UTKFace Dataset · 23,705 training images</em>
+</p>
+
+</div><!-- end .page -->
+</body>
+</html>

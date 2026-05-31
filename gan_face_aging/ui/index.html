@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FaceAge AI — GAN Face Aging</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- Animated background particles -->
+  <div class="bg-particles" id="bgParticles"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <span class="logo-text">FaceAge <span class="logo-ai">AI</span></span>
+      </div>
+      <div class="header-actions">
+        <div class="status-badge" id="statusBadge">
+          <span class="status-dot"></span>
+          <span id="statusText">Checking...</span>
+        </div>
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-badge">Powered by Conditional GAN</div>
+      <h1 class="hero-title">
+        See Your Face<br/>
+        <span class="gradient-text">Through Time</span>
+      </h1>
+      <p class="hero-subtitle">Upload a face photo and watch AI transform it to any age group using deep learning.</p>
+    </div>
+  </section>
+
+  <!-- Main App -->
+  <main class="app-container">
+
+    <!-- Step 1: Upload -->
+    <div class="step-card" id="stepUpload">
+      <div class="step-header">
+        <div class="step-number">01</div>
+        <div>
+          <h2 class="step-title">Upload Your Photo</h2>
+          <p class="step-desc">JPEG, PNG or WebP · Max 10 MB</p>
+        </div>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" hidden/>
+        <div class="drop-zone-content" id="dropContent">
+          <div class="drop-icon">📸</div>
+          <p class="drop-title">Drag & drop your photo here</p>
+          <p class="drop-sub">or</p>
+          <button class="btn-outline" id="browseBtn">Browse Files</button>
+        </div>
+        <div class="preview-content" id="previewContent" style="display:none;">
+          <img id="previewImg" src="" alt="Preview"/>
+          <div class="preview-overlay">
+            <button class="btn-change" id="changeBtn">Change Photo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Age Selection -->
+    <div class="step-card" id="stepAge">
+      <div class="step-header">
+        <div class="step-number">02</div>
+        <div>
+          <h2 class="step-title">Select Target Age</h2>
+          <p class="step-desc">Choose the age group to transform to</p>
+        </div>
+      </div>
+
+      <div class="age-grid">
+        <button class="age-btn" data-value="0-10">
+          <span class="age-emoji">👶</span>
+          <span class="age-label">0–10</span>
+          <span class="age-sub">Child</span>
+        </button>
+        <button class="age-btn" data-value="11-20">
+          <span class="age-emoji">🧒</span>
+          <span class="age-label">11–20</span>
+          <span class="age-sub">Teen</span>
+        </button>
+        <button class="age-btn active" data-value="21-30">
+          <span class="age-emoji">🧑</span>
+          <span class="age-label">21–30</span>
+          <span class="age-sub">Young Adult</span>
+        </button>
+        <button class="age-btn" data-value="31-40">
+          <span class="age-emoji">👨</span>
+          <span class="age-label">31–40</span>
+          <span class="age-sub">Adult</span>
+        </button>
+        <button class="age-btn" data-value="41-50">
+          <span class="age-emoji">🧔</span>
+          <span class="age-label">41–50</span>
+          <span class="age-sub">Middle Age</span>
+        </button>
+        <button class="age-btn" data-value="51-60">
+          <span class="age-emoji">👴</span>
+          <span class="age-label">51–60</span>
+          <span class="age-sub">Senior</span>
+        </button>
+        <button class="age-btn" data-value="61+">
+          <span class="age-emoji">🧓</span>
+          <span class="age-label">61+</span>
+          <span class="age-sub">Elder</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Transform -->
+    <div class="step-card" id="stepTransform">
+      <div class="step-header">
+        <div class="step-number">03</div>
+        <div>
+          <h2 class="step-title">Transform</h2>
+          <p class="step-desc">AI will generate your aged face</p>
+        </div>
+      </div>
+
+      <div id="errorMsg" class="error-banner" style="display:none;" role="alert">
+        <span class="error-icon">⚠️</span>
+        <span id="errorText"></span>
+      </div>
+
+      <button class="btn-transform" id="submitBtn" disabled>
+        <span class="btn-icon">✨</span>
+        <span class="btn-label">Transform Face</span>
+      </button>
+
+      <!-- Progress -->
+      <div class="progress-wrap" id="progressWrap" style="display:none;">
+        <div class="progress-steps">
+          <div class="prog-step active" id="ps1"><span>Preprocessing</span></div>
+          <div class="prog-step" id="ps2"><span>Running AI Model</span></div>
+          <div class="prog-step" id="ps3"><span>Generating Result</span></div>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+        <p class="progress-label" id="progressLabel">Preparing image...</p>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-section" id="resultsSection" style="display:none;">
+      <div class="results-header">
+        <h2 class="results-title">✨ Transformation Complete</h2>
+        <div class="results-actions">
+          <button class="btn-sm" id="downloadBtn">⬇ Download</button>
+          <button class="btn-sm btn-secondary" id="compareBtn">⇄ Compare</button>
+          <button class="btn-sm btn-secondary" id="newTransformBtn">↺ New</button>
+        </div>
+      </div>
+
+      <!-- Normal side-by-side view -->
+      <div class="results-grid" id="normalView">
+        <div class="result-card">
+          <div class="result-label">
+            <span>📷</span> Original
+          </div>
+          <img id="originalImg" src="" alt="Original"/>
+        </div>
+        <div class="result-card glow">
+          <div class="result-label">
+            <span>🤖</span> AI Generated · <span id="resultAgeLabel"></span>
+          </div>
+          <img id="resultImg" src="" alt="Generated"/>
+        </div>
+      </div>
+
+      <!-- Comparison slider view -->
+      <div class="compare-view" id="compareView" style="display:none;">
+        <div class="compare-container" id="compareContainer">
+          <img class="compare-img compare-before" id="compareBefore" src="" alt="Before"/>
+          <img class="compare-img compare-after" id="compareAfter" src="" alt="After"/>
+          <div class="compare-slider" id="compareSlider">
+            <div class="compare-handle">⇄</div>
+          </div>
+          <div class="compare-label-left">Original</div>
+          <div class="compare-label-right">Generated</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="history-section" id="historySection" style="display:none;">
+      <h3 class="history-title">Recent Transformations</h3>
+      <div class="history-grid" id="historyGrid"></div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>Built with PyTorch · Conditional GAN · UTKFace Dataset · FastAPI</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+Epoch 1 | Train: loss_g=76.1051, loss_d=10.0085, loss_identity=6.5307, loss_age=2.0120 | Val: loss_g=32.2531, loss_d=8.1343, loss_identity=2.1502, loss_age=1.9690
+Epoch 2 | Train: loss_g=45.0746, loss_d=6.2792, loss_identity=3.4707, loss_age=1.9278 | Val: loss_g=25.2363, loss_d=6.1002, loss_identity=1.4406, loss_age=2.0250
+Epoch 3 | Train: loss_g=37.1513, loss_d=5.1030, loss_identity=2.6481, loss_age=1.9488 | Val: loss_g=27.5194, loss_d=6.3010, loss_identity=1.6025, loss_age=2.1356
+Epoch 4 | Train: loss_g=34.6032, loss_d=5.5950, loss_identity=2.3725, loss_age=1.9824 | Val: loss_g=25.7789, loss_d=5.5659, loss_identity=1.4133, loss_age=2.1662
+Epoch 5 | Train: loss_g=36.7310, loss_d=5.2764, loss_identity=2.5354, loss_age=2.0672 | Val: loss_g=25.1743, loss_d=6.3344, loss_identity=1.4517, loss_age=1.9201
+Epoch 1 | Train: loss_g=43.4920, loss_d=8.7120, loss_identity=3.2636, loss_age=2.0480 | Val: loss_g=26.1558, loss_d=8.6106, loss_identity=1.4690, loss_age=2.1395
+Epoch 2 | Train: loss_g=25.1012, loss_d=8.4548, loss_identity=1.4012, loss_age=2.1256 | Val: loss_g=21.5309, loss_d=8.3030, loss_identity=1.0502, loss_age=2.1663
+Epoch 3 | Train: loss_g=21.9110, loss_d=8.1202, loss_identity=1.1294, loss_age=2.0421 | Val: loss_g=26.3816, loss_d=8.0183, loss_identity=1.6355, loss_age=1.9046
+Epoch 4 | Train: loss_g=20.3149, loss_d=7.8286, loss_identity=1.0656, loss_age=1.8457 | Val: loss_g=16.7598, loss_d=7.7365, loss_identity=0.7905, loss_age=1.6947
+Epoch 5 | Train: loss_g=17.4138, loss_d=7.5237, loss_identity=0.9293, loss_age=1.5167 | Val: loss_g=14.5038, loss_d=7.4513, loss_identity=0.7052, loss_age=1.3870
+Epoch 6 | Train: loss_g=15.4907, loss_d=7.2698, loss_identity=0.8158, loss_age=1.3447 | Val: loss_g=14.1394, loss_d=7.2524, loss_identity=0.7214, loss_age=1.2667
+Epoch 6 | Train: loss_g=15.9441, loss_d=7.2664, loss_identity=0.8610, loss_age=1.3443 | Val: loss_g=14.8043, loss_d=7.2284, loss_identity=0.7709, loss_age=1.2731
+Epoch 7 | Train: loss_g=14.9049, loss_d=7.0742, loss_identity=0.7893, loss_age=1.2733 | Val: loss_g=12.6632, loss_d=7.1762, loss_identity=0.6004, loss_age=1.1867
+Epoch 8 | Train: loss_g=13.9772, loss_d=6.9138, loss_identity=0.7232, loss_age=1.2207 | Val: loss_g=21.0575, loss_d=6.9572, loss_identity=1.4380, loss_age=1.1917
+Epoch 9 | Train: loss_g=13.9976, loss_d=6.8017, loss_identity=0.7512, loss_age=1.1686 | Val: loss_g=11.7570, loss_d=6.8774, loss_identity=0.5525, loss_age=1.1031
+Epoch 10 | Train: loss_g=12.9762, loss_d=6.6785, loss_identity=0.6739, loss_age=1.1168 | Val: loss_g=30.3820, loss_d=6.8145, loss_identity=2.4152, loss_age=1.1423

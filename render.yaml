@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: faceage-ai
+    runtime: python
+    buildCommand: pip install -r requirements_render.txt && python download_model.py
+    startCommand: uvicorn hf_space.app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
